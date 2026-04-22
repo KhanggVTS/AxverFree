@@ -13,14 +13,24 @@
     "username": "DragonSlayerVN",
     "password": "VietNam$Top",
     "note": "Đăng nhập bằng email kèm theo",
-    "claimed": false,
-    "createdAt": "2026-04-22T07:01:00.000Z"
+    "claimed": true,
+    "createdAt": "2026-04-22T07:01:00.000Z",
+    "claimedAt": "2026-04-22T07:56:19.080Z"
   },
   {
     "id": "seed-3",
     "username": "PinkUnicornXX",
     "password": "Magic#123!",
-    "claimed": false,
-    "createdAt": "2026-04-22T07:02:00.000Z"
+    "claimed": true,
+    "createdAt": "2026-04-22T07:02:00.000Z",
+    "claimedAt": "2026-04-22T07:57:17.929Z"
+  },
+  {
+    "id": "1ced336a-d48e-4314-bb64-d4005a938556",
+    "username": "chsmikbnthoii",
+    "password": "hoilamgi",
+    "claimed": true,
+    "createdAt": "2026-04-22T07:56:58.737Z",
+    "claimedAt": "2026-04-22T07:57:20.456Z"
   }
 ]
