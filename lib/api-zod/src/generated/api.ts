@@ -8,9 +8,86 @@
 import * as zod from "zod";
 
 /**
- * Returns server health status
- * @summary Health check
+ * @summary Claim a free Roblox account
  */
-export const HealthCheckResponse = zod.object({
-  status: zod.string(),
+export const ClaimAccountResponse = zod.object({
+  id: zod.string(),
+  username: zod.string(),
+  password: zod.string(),
+  note: zod.string().optional(),
+});
+
+/**
+ * @summary Public stats
+ */
+export const GetStatsResponse = zod.object({
+  available: zod.number(),
+  totalClaimed: zod.number(),
+});
+
+/**
+ * @summary Admin login
+ */
+export const AdminLoginBody = zod.object({
+  password: zod.string(),
+});
+
+export const AdminLoginResponse = zod.object({
+  token: zod.string(),
+});
+
+/**
+ * @summary List all accounts
+ */
+export const ListAccountsHeader = zod.object({
+  "x-admin-token": zod.string(),
+});
+
+export const ListAccountsResponseItem = zod.object({
+  id: zod.string(),
+  username: zod.string(),
+  password: zod.string(),
+  note: zod.string().optional(),
+  claimed: zod.boolean(),
+  createdAt: zod.string(),
+  claimedAt: zod.string().optional(),
+});
+export const ListAccountsResponse = zod.array(ListAccountsResponseItem);
+
+/**
+ * @summary Add a new account
+ */
+export const AddAccountHeader = zod.object({
+  "x-admin-token": zod.string(),
+});
+
+export const AddAccountBody = zod.object({
+  username: zod.string().min(1),
+  password: zod.string().min(1),
+  note: zod.string().optional(),
+});
+
+export const AddAccountResponse = zod.object({
+  id: zod.string(),
+  username: zod.string(),
+  password: zod.string(),
+  note: zod.string().optional(),
+  claimed: zod.boolean(),
+  createdAt: zod.string(),
+  claimedAt: zod.string().optional(),
+});
+
+/**
+ * @summary Delete an account
+ */
+export const DeleteAccountParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const DeleteAccountHeader = zod.object({
+  "x-admin-token": zod.string(),
+});
+
+export const DeleteAccountResponse = zod.object({
+  ok: zod.boolean(),
 });

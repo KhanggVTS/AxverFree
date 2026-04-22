@@ -4,6 +4,11 @@
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
 
+## Artifacts
+
+- `roblox-acc` (web, `/`) — Trang tặng tài khoản Roblox + admin panel (mật khẩu admin: `concak123`).
+- `api-server` (`/api`) — REST API: `/accounts/claim`, `/accounts/stats`, `/admin/login`, `/admin/accounts`. Dữ liệu lưu trong `artifacts/api-server/data/accounts.json`.
+
 ## Stack
 
 - **Monorepo tool**: pnpm workspaces

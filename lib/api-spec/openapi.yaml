@@ -1,6 +1,5 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
   description: API specification
@@ -8,29 +7,222 @@ servers:
   - url: /api
     description: Base API path
 tags:
-  - name: health
-    description: Health operations
+  - name: accounts
+    description: Roblox accounts
+  - name: admin
+    description: Admin operations
 paths:
-  /healthz:
-    get:
-      operationId: healthCheck
-      tags: [health]
-      summary: Health check
-      description: Returns server health status
+  /accounts/claim:
+    post:
+      operationId: claimAccount
+      tags: [accounts]
+      summary: Claim a free Roblox account
       responses:
         "200":
-          description: Healthy
+          description: Account claimed
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HealthStatus"
+                $ref: "#/components/schemas/Account"
+        "404":
+          description: No accounts available
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /accounts/stats:
+    get:
+      operationId: getStats
+      tags: [accounts]
+      summary: Public stats
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+  /admin/login:
+    post:
+      operationId: adminLogin
+      tags: [admin]
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTokenResponse"
+        "401":
+          description: Wrong password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/accounts:
+    get:
+      operationId: listAccounts
+      tags: [admin]
+      summary: List all accounts
+      parameters:
+        - in: header
+          name: x-admin-token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Accounts list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminAccount"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: addAccount
+      tags: [admin]
+      summary: Add a new account
+      parameters:
+        - in: header
+          name: x-admin-token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddAccountRequest"
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAccount"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/accounts/{id}:
+    delete:
+      operationId: deleteAccount
+      tags: [admin]
+      summary: Delete an account
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: x-admin-token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
-    HealthStatus:
+    Account:
       type: object
+      required: [id, username, password]
       properties:
-        status:
+        id:
           type: string
-      required:
-        - status
-
+        username:
+          type: string
+        password:
+          type: string
+        note:
+          type: string
+    AdminAccount:
+      type: object
+      required: [id, username, password, claimed, createdAt]
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        password:
+          type: string
+        note:
+          type: string
+        claimed:
+          type: boolean
+        createdAt:
+          type: string
+        claimedAt:
+          type: string
+    AddAccountRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+        note:
+          type: string
+    AdminLoginRequest:
+      type: object
+      required: [password]
+      properties:
+        password:
+          type: string
+    AdminTokenResponse:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+    Stats:
+      type: object
+      required: [available, totalClaimed]
+      properties:
+        available:
+          type: integer
+        totalClaimed:
+          type: integer
+    OkResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string

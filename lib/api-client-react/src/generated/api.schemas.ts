@@ -5,6 +5,48 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-export interface HealthStatus {
-  status: string;
+export interface Account {
+  id: string;
+  username: string;
+  password: string;
+  note?: string;
+}
+
+export interface AdminAccount {
+  id: string;
+  username: string;
+  password: string;
+  note?: string;
+  claimed: boolean;
+  createdAt: string;
+  claimedAt?: string;
+}
+
+export interface AddAccountRequest {
+  /** @minLength 1 */
+  username: string;
+  /** @minLength 1 */
+  password: string;
+  note?: string;
+}
+
+export interface AdminLoginRequest {
+  password: string;
+}
+
+export interface AdminTokenResponse {
+  token: string;
+}
+
+export interface Stats {
+  available: number;
+  totalClaimed: number;
+}
+
+export interface OkResponse {
+  ok: boolean;
+}
+
+export interface ErrorResponse {
+  error: string;
 }
