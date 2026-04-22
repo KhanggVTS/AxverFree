@@ -5,11 +5,20 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type Tier = (typeof Tier)[keyof typeof Tier];
+
+export const Tier = {
+  free: "free",
+  vip: "vip",
+  premium: "premium",
+} as const;
+
 export interface Account {
   id: string;
   username: string;
   password: string;
   note?: string;
+  tier: Tier;
 }
 
 export interface AdminAccount {
@@ -17,6 +26,7 @@ export interface AdminAccount {
   username: string;
   password: string;
   note?: string;
+  tier: Tier;
   claimed: boolean;
   createdAt: string;
   claimedAt?: string;
@@ -28,6 +38,18 @@ export interface AddAccountRequest {
   /** @minLength 1 */
   password: string;
   note?: string;
+  tier?: Tier;
+}
+
+export interface BulkAddRequest {
+  /** Multiline list, each line "username:password" or "username:password:tier" or "username|password|tier" */
+  text: string;
+  defaultTier?: Tier;
+}
+
+export interface BulkAddResponse {
+  added: number;
+  skipped: number;
 }
 
 export interface AdminLoginRequest {
@@ -38,9 +60,46 @@ export interface AdminTokenResponse {
   token: string;
 }
 
+export type StatsByTier = {
+  free: number;
+  vip: number;
+  premium: number;
+};
+
 export interface Stats {
   available: number;
   totalClaimed: number;
+  byTier: StatsByTier;
+}
+
+export interface TierCounts {
+  available: number;
+  claimed: number;
+}
+
+export type AdminStatsByTier = {
+  free: TierCounts;
+  vip: TierCounts;
+  premium: TierCounts;
+};
+
+export interface AdminStats {
+  total: number;
+  available: number;
+  claimed: number;
+  claimedToday: number;
+  byTier: AdminStatsByTier;
+}
+
+export interface RecentClaim {
+  maskedUsername: string;
+  tier: Tier;
+  claimedAt: string;
+}
+
+export interface CooldownResponse {
+  error: string;
+  retryAfterSeconds: number;
 }
 
 export interface OkResponse {
@@ -50,3 +109,16 @@ export interface OkResponse {
 export interface ErrorResponse {
   error: string;
 }
+
+export type ClaimAccountParams = {
+  tier?: ClaimAccountTier;
+};
+
+export type ClaimAccountTier =
+  (typeof ClaimAccountTier)[keyof typeof ClaimAccountTier];
+
+export const ClaimAccountTier = {
+  free: "free",
+  vip: "vip",
+  premium: "premium",
+} as const;

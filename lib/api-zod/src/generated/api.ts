@@ -10,11 +10,16 @@ import * as zod from "zod";
 /**
  * @summary Claim a free Roblox account
  */
+export const ClaimAccountQueryParams = zod.object({
+  tier: zod.enum(["free", "vip", "premium"]).optional(),
+});
+
 export const ClaimAccountResponse = zod.object({
   id: zod.string(),
   username: zod.string(),
   password: zod.string(),
   note: zod.string().optional(),
+  tier: zod.enum(["free", "vip", "premium"]),
 });
 
 /**
@@ -23,7 +28,22 @@ export const ClaimAccountResponse = zod.object({
 export const GetStatsResponse = zod.object({
   available: zod.number(),
   totalClaimed: zod.number(),
+  byTier: zod.object({
+    free: zod.number(),
+    vip: zod.number(),
+    premium: zod.number(),
+  }),
 });
+
+/**
+ * @summary Recent claim activity
+ */
+export const GetRecentClaimsResponseItem = zod.object({
+  maskedUsername: zod.string(),
+  tier: zod.enum(["free", "vip", "premium"]),
+  claimedAt: zod.string(),
+});
+export const GetRecentClaimsResponse = zod.array(GetRecentClaimsResponseItem);
 
 /**
  * @summary Admin login
@@ -34,6 +54,34 @@ export const AdminLoginBody = zod.object({
 
 export const AdminLoginResponse = zod.object({
   token: zod.string(),
+});
+
+/**
+ * @summary Admin dashboard stats
+ */
+export const GetAdminStatsHeader = zod.object({
+  "x-admin-token": zod.string(),
+});
+
+export const GetAdminStatsResponse = zod.object({
+  total: zod.number(),
+  available: zod.number(),
+  claimed: zod.number(),
+  claimedToday: zod.number(),
+  byTier: zod.object({
+    free: zod.object({
+      available: zod.number(),
+      claimed: zod.number(),
+    }),
+    vip: zod.object({
+      available: zod.number(),
+      claimed: zod.number(),
+    }),
+    premium: zod.object({
+      available: zod.number(),
+      claimed: zod.number(),
+    }),
+  }),
 });
 
 /**
@@ -48,6 +96,7 @@ export const ListAccountsResponseItem = zod.object({
   username: zod.string(),
   password: zod.string(),
   note: zod.string().optional(),
+  tier: zod.enum(["free", "vip", "premium"]),
   claimed: zod.boolean(),
   createdAt: zod.string(),
   claimedAt: zod.string().optional(),
@@ -65,6 +114,7 @@ export const AddAccountBody = zod.object({
   username: zod.string().min(1),
   password: zod.string().min(1),
   note: zod.string().optional(),
+  tier: zod.enum(["free", "vip", "premium"]).optional(),
 });
 
 export const AddAccountResponse = zod.object({
@@ -72,9 +122,31 @@ export const AddAccountResponse = zod.object({
   username: zod.string(),
   password: zod.string(),
   note: zod.string().optional(),
+  tier: zod.enum(["free", "vip", "premium"]),
   claimed: zod.boolean(),
   createdAt: zod.string(),
   claimedAt: zod.string().optional(),
+});
+
+/**
+ * @summary Bulk import accounts
+ */
+export const BulkAddAccountsHeader = zod.object({
+  "x-admin-token": zod.string(),
+});
+
+export const BulkAddAccountsBody = zod.object({
+  text: zod
+    .string()
+    .describe(
+      'Multiline list, each line \"username:password\" or \"username:password:tier\" or \"username|password|tier\"',
+    ),
+  defaultTier: zod.enum(["free", "vip", "premium"]).optional(),
+});
+
+export const BulkAddAccountsResponse = zod.object({
+  added: zod.number(),
+  skipped: zod.number(),
 });
 
 /**
@@ -90,4 +162,11 @@ export const DeleteAccountHeader = zod.object({
 
 export const DeleteAccountResponse = zod.object({
   ok: zod.boolean(),
+});
+
+/**
+ * @summary Export claimed accounts as CSV
+ */
+export const ExportClaimedHeader = zod.object({
+  "x-admin-token": zod.string(),
 });

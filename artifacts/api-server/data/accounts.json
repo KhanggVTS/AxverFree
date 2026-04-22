@@ -1,36 +1,59 @@
 [
   {
-    "id": "seed-1",
+    "id": "a236d691-19f3-41ca-b803-85e12cf2c713",
     "username": "PlayerNoob123",
     "password": "Roblox@2025",
-    "note": "Có 250 Robux",
-    "claimed": true,
-    "createdAt": "2026-04-22T07:00:00.000Z",
-    "claimedAt": "2026-04-22T07:52:36.423Z"
+    "tier": "free",
+    "claimed": false,
+    "createdAt": "2026-04-22T08:09:13.326Z"
   },
   {
-    "id": "seed-2",
+    "id": "b68deb22-d21c-4d43-93ea-97f721ee1ce3",
     "username": "DragonSlayerVN",
     "password": "VietNam$Top",
-    "note": "Đăng nhập bằng email kèm theo",
-    "claimed": true,
-    "createdAt": "2026-04-22T07:01:00.000Z",
-    "claimedAt": "2026-04-22T07:56:19.080Z"
+    "tier": "free",
+    "claimed": false,
+    "createdAt": "2026-04-22T08:09:13.326Z"
   },
   {
-    "id": "seed-3",
+    "id": "f00246a0-23d1-4a9e-a938-0420dea39dc8",
     "username": "PinkUnicornXX",
-    "password": "Magic#123!",
-    "claimed": true,
-    "createdAt": "2026-04-22T07:02:00.000Z",
-    "claimedAt": "2026-04-22T07:57:17.929Z"
+    "password": "Magic#123",
+    "tier": "free",
+    "claimed": false,
+    "createdAt": "2026-04-22T08:09:13.326Z"
   },
   {
-    "id": "1ced336a-d48e-4314-bb64-d4005a938556",
-    "username": "chsmikbnthoii",
-    "password": "hoilamgi",
+    "id": "b95749fc-9343-4ffd-8042-1b426b2dfec7",
+    "username": "VipKid01",
+    "password": "Robux500",
+    "tier": "vip",
+    "claimed": false,
+    "createdAt": "2026-04-22T08:09:13.326Z"
+  },
+  {
+    "id": "7ea11127-aa15-43e4-ae5e-39dcf5ed8946",
+    "username": "VipMaster",
+    "password": "Pro2026",
+    "tier": "vip",
+    "claimed": false,
+    "createdAt": "2026-04-22T08:09:13.326Z"
+  },
+  {
+    "id": "ee30e8e6-25a5-4e4f-ade7-d1530ddb91f7",
+    "username": "KingPrem01",
+    "password": "UltraSecure",
+    "tier": "premium",
     "claimed": true,
-    "createdAt": "2026-04-22T07:56:58.737Z",
-    "claimedAt": "2026-04-22T07:57:20.456Z"
+    "createdAt": "2026-04-22T08:09:13.326Z",
+    "claimedAt": "2026-04-22T08:09:40.057Z"
+  },
+  {
+    "id": "a1eb1c3d-9f37-4f85-be2c-57227e986ac1",
+    "username": "DiamondPlayer",
+    "password": "Elite999",
+    "tier": "premium",
+    "claimed": false,
+    "createdAt": "2026-04-22T08:09:13.326Z"
   }
 ]

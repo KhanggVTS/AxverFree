@@ -21,9 +21,15 @@ import type {
   AddAccountRequest,
   AdminAccount,
   AdminLoginRequest,
+  AdminStats,
   AdminTokenResponse,
+  BulkAddRequest,
+  BulkAddResponse,
+  ClaimAccountParams,
+  CooldownResponse,
   ErrorResponse,
   OkResponse,
+  RecentClaim,
   Stats,
 } from "./api.schemas";
 
@@ -39,32 +45,47 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 /**
  * @summary Claim a free Roblox account
  */
-export const getClaimAccountUrl = () => {
-  return `/api/accounts/claim`;
+export const getClaimAccountUrl = (params?: ClaimAccountParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/accounts/claim?${stringifiedParams}`
+    : `/api/accounts/claim`;
 };
 
-export const claimAccount = async (options?: RequestInit): Promise<Account> => {
-  return customFetch<Account>(getClaimAccountUrl(), {
+export const claimAccount = async (
+  params?: ClaimAccountParams,
+  options?: RequestInit,
+): Promise<Account> => {
+  return customFetch<Account>(getClaimAccountUrl(params), {
     ...options,
     method: "POST",
   });
 };
 
 export const getClaimAccountMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
+  TError = ErrorType<ErrorResponse | CooldownResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof claimAccount>>,
     TError,
-    void,
+    { params?: ClaimAccountParams },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof claimAccount>>,
   TError,
-  void,
+  { params?: ClaimAccountParams },
   TContext
 > => {
   const mutationKey = ["claimAccount"];
@@ -78,9 +99,11 @@ export const getClaimAccountMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof claimAccount>>,
-    void
-  > = () => {
-    return claimAccount(requestOptions);
+    { params?: ClaimAccountParams }
+  > = (props) => {
+    const { params } = props ?? {};
+
+    return claimAccount(params, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -90,26 +113,28 @@ export type ClaimAccountMutationResult = NonNullable<
   Awaited<ReturnType<typeof claimAccount>>
 >;
 
-export type ClaimAccountMutationError = ErrorType<ErrorResponse>;
+export type ClaimAccountMutationError = ErrorType<
+  ErrorResponse | CooldownResponse
+>;
 
 /**
  * @summary Claim a free Roblox account
  */
 export const useClaimAccount = <
-  TError = ErrorType<ErrorResponse>,
+  TError = ErrorType<ErrorResponse | CooldownResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof claimAccount>>,
     TError,
-    void,
+    { params?: ClaimAccountParams },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof claimAccount>>,
   TError,
-  void,
+  { params?: ClaimAccountParams },
   TContext
 > => {
   return useMutation(getClaimAccountMutationOptions(options));
@@ -172,6 +197,81 @@ export function useGetStats<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetStatsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Recent claim activity
+ */
+export const getGetRecentClaimsUrl = () => {
+  return `/api/accounts/recent`;
+};
+
+export const getRecentClaims = async (
+  options?: RequestInit,
+): Promise<RecentClaim[]> => {
+  return customFetch<RecentClaim[]>(getGetRecentClaimsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRecentClaimsQueryKey = () => {
+  return [`/api/accounts/recent`] as const;
+};
+
+export const getGetRecentClaimsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRecentClaims>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getRecentClaims>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRecentClaimsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRecentClaims>>> = ({
+    signal,
+  }) => getRecentClaims({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRecentClaims>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRecentClaimsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRecentClaims>>
+>;
+export type GetRecentClaimsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Recent claim activity
+ */
+
+export function useGetRecentClaims<
+  TData = Awaited<ReturnType<typeof getRecentClaims>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getRecentClaims>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRecentClaimsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
@@ -265,6 +365,81 @@ export const useAdminLogin = <
 > => {
   return useMutation(getAdminLoginMutationOptions(options));
 };
+
+/**
+ * @summary Admin dashboard stats
+ */
+export const getGetAdminStatsUrl = () => {
+  return `/api/admin/stats`;
+};
+
+export const getAdminStats = async (
+  options?: RequestInit,
+): Promise<AdminStats> => {
+  return customFetch<AdminStats>(getGetAdminStatsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAdminStatsQueryKey = () => {
+  return [`/api/admin/stats`] as const;
+};
+
+export const getGetAdminStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAdminStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAdminStatsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminStats>>> = ({
+    signal,
+  }) => getAdminStats({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAdminStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAdminStats>>
+>;
+export type GetAdminStatsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Admin dashboard stats
+ */
+
+export function useGetAdminStats<
+  TData = Awaited<ReturnType<typeof getAdminStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAdminStatsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary List all accounts
@@ -428,6 +603,92 @@ export const useAddAccount = <
 };
 
 /**
+ * @summary Bulk import accounts
+ */
+export const getBulkAddAccountsUrl = () => {
+  return `/api/admin/accounts/bulk`;
+};
+
+export const bulkAddAccounts = async (
+  bulkAddRequest: BulkAddRequest,
+  options?: RequestInit,
+): Promise<BulkAddResponse> => {
+  return customFetch<BulkAddResponse>(getBulkAddAccountsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(bulkAddRequest),
+  });
+};
+
+export const getBulkAddAccountsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkAddAccounts>>,
+    TError,
+    { data: BodyType<BulkAddRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bulkAddAccounts>>,
+  TError,
+  { data: BodyType<BulkAddRequest> },
+  TContext
+> => {
+  const mutationKey = ["bulkAddAccounts"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bulkAddAccounts>>,
+    { data: BodyType<BulkAddRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return bulkAddAccounts(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BulkAddAccountsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bulkAddAccounts>>
+>;
+export type BulkAddAccountsMutationBody = BodyType<BulkAddRequest>;
+export type BulkAddAccountsMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Bulk import accounts
+ */
+export const useBulkAddAccounts = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkAddAccounts>>,
+    TError,
+    { data: BodyType<BulkAddRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof bulkAddAccounts>>,
+  TError,
+  { data: BodyType<BulkAddRequest> },
+  TContext
+> => {
+  return useMutation(getBulkAddAccountsMutationOptions(options));
+};
+
+/**
  * @summary Delete an account
  */
 export const getDeleteAccountUrl = (id: string) => {
@@ -510,3 +771,76 @@ export const useDeleteAccount = <
 > => {
   return useMutation(getDeleteAccountMutationOptions(options));
 };
+
+/**
+ * @summary Export claimed accounts as CSV
+ */
+export const getExportClaimedUrl = () => {
+  return `/api/admin/export`;
+};
+
+export const exportClaimed = async (options?: RequestInit): Promise<string> => {
+  return customFetch<string>(getExportClaimedUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getExportClaimedQueryKey = () => {
+  return [`/api/admin/export`] as const;
+};
+
+export const getExportClaimedQueryOptions = <
+  TData = Awaited<ReturnType<typeof exportClaimed>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof exportClaimed>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getExportClaimedQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof exportClaimed>>> = ({
+    signal,
+  }) => exportClaimed({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof exportClaimed>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ExportClaimedQueryResult = NonNullable<
+  Awaited<ReturnType<typeof exportClaimed>>
+>;
+export type ExportClaimedQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Export claimed accounts as CSV
+ */
+
+export function useExportClaimed<
+  TData = Awaited<ReturnType<typeof exportClaimed>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof exportClaimed>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getExportClaimedQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}

@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { Tier } from "./tier";
 
 export interface AddAccountRequest {
   /** @minLength 1 */
@@ -12,4 +13,5 @@ export interface AddAccountRequest {
   /** @minLength 1 */
   password: string;
   note?: string;
+  tier?: Tier;
 }

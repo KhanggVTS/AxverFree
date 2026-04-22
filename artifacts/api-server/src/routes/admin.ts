@@ -7,11 +7,17 @@ import {
   ListAccountsResponse,
   DeleteAccountParams,
   DeleteAccountResponse,
+  GetAdminStatsResponse,
+  BulkAddAccountsBody,
+  BulkAddAccountsResponse,
 } from "@workspace/api-zod";
 import {
   addAccount,
+  bulkAddAccounts,
   deleteAccount,
   listAccounts,
+  adminStats,
+  claimedAccounts,
   type StoredAccount,
 } from "../lib/store";
 
@@ -26,7 +32,8 @@ function requireAdmin(req: Request, res: Response, next: NextFunction): void {
   const bearer = auth?.toLowerCase().startsWith("bearer ")
     ? auth.slice(7)
     : undefined;
-  if (token !== ADMIN_TOKEN && bearer !== ADMIN_TOKEN) {
+  const queryToken = typeof req.query.token === "string" ? req.query.token : undefined;
+  if (token !== ADMIN_TOKEN && bearer !== ADMIN_TOKEN && queryToken !== ADMIN_TOKEN) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
@@ -39,6 +46,7 @@ function toAdminAccount(a: StoredAccount) {
     username: a.username,
     password: a.password,
     note: a.note,
+    tier: a.tier,
     claimed: a.claimed,
     createdAt: a.createdAt,
     claimedAt: a.claimedAt,
@@ -59,6 +67,11 @@ router.post("/admin/login", (req, res) => {
   res.json(data);
 });
 
+router.get("/admin/stats", requireAdmin, (_req, res) => {
+  const data = GetAdminStatsResponse.parse(adminStats());
+  res.json(data);
+});
+
 router.get("/admin/accounts", requireAdmin, (_req, res) => {
   const items = listAccounts().map(toAdminAccount);
   const data = ListAccountsResponse.parse(items);
@@ -76,6 +89,17 @@ router.post("/admin/accounts", requireAdmin, (req, res) => {
   res.json(data);
 });
 
+router.post("/admin/accounts/bulk", requireAdmin, (req, res) => {
+  const parsed = BulkAddAccountsBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Yêu cầu không hợp lệ" });
+    return;
+  }
+  const result = bulkAddAccounts(parsed.data.text, parsed.data.defaultTier ?? "free");
+  const data = BulkAddAccountsResponse.parse(result);
+  res.json(data);
+});
+
 router.delete("/admin/accounts/:id", requireAdmin, (req, res) => {
   const parsed = DeleteAccountParams.safeParse(req.params);
   if (!parsed.success) {
@@ -89,6 +113,21 @@ router.delete("/admin/accounts/:id", requireAdmin, (req, res) => {
   }
   const data = DeleteAccountResponse.parse({ ok: true });
   res.json(data);
+});
+
+router.get("/admin/export", requireAdmin, (_req, res) => {
+  const items = claimedAccounts();
+  const header = "username,password,tier,note,claimedAt\n";
+  const escape = (v: string | undefined) => {
+    const s = (v ?? "").replace(/"/g, '""');
+    return /[",\n]/.test(s) ? `"${s}"` : s;
+  };
+  const body = items
+    .map((a) => [a.username, a.password, a.tier, a.note ?? "", a.claimedAt ?? ""].map(escape).join(","))
+    .join("\n");
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="claimed-accounts.csv"`);
+  res.send(header + body);
 });
 
 export default router;

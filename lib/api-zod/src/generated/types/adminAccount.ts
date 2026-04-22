@@ -5,12 +5,14 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { Tier } from "./tier";
 
 export interface AdminAccount {
   id: string;
   username: string;
   password: string;
   note?: string;
+  tier: Tier;
   claimed: boolean;
   createdAt: string;
   claimedAt?: string;
