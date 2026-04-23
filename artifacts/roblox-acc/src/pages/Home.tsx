@@ -3,15 +3,28 @@ import {
   useClaimAccount,
   useGetStats,
   useGetRecentClaims,
+  useReportAccount,
   getGetStatsQueryKey,
   getGetRecentClaimsQueryKey,
 } from "@workspace/api-client-react";
-import type { Account, Tier } from "@workspace/api-client-react";
+import type { Account, Tier, Game } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { Copy, Check, Gift, Sparkles, Loader2, Crown, Star, Zap, Clock } from "lucide-react";
+import {
+  Copy,
+  Check,
+  Gift,
+  Sparkles,
+  Loader2,
+  Crown,
+  Star,
+  Zap,
+  Waves,
+  Swords,
+  Flag,
+} from "lucide-react";
 import { fireConfetti } from "@/lib/confetti";
 
 type TierInfo = {
@@ -56,6 +69,39 @@ const TIER_META: Record<Tier, TierInfo> = {
   premium: TIERS[2],
 };
 
+type GameInfo = {
+  id: Game;
+  label: string;
+  short: string;
+  icon: typeof Waves;
+  bg: string;
+  ring: string;
+};
+
+const GAMES: GameInfo[] = [
+  {
+    id: "tsunami",
+    label: "Escape Tsunami For Brainrot",
+    short: "Tsunami Brainrot",
+    icon: Waves,
+    bg: "from-cyan-500/25 via-blue-600/15 to-indigo-700/10",
+    ring: "ring-cyan-400",
+  },
+  {
+    id: "bloxfruits",
+    label: "Blox Fruits",
+    short: "Blox Fruits",
+    icon: Swords,
+    bg: "from-orange-500/25 via-red-600/15 to-yellow-600/10",
+    ring: "ring-orange-400",
+  },
+];
+
+const GAME_META: Record<Game, GameInfo> = {
+  tsunami: GAMES[0],
+  bloxfruits: GAMES[1],
+};
+
 function CopyableField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
   const onCopy = async () => {
@@ -90,10 +136,12 @@ function timeAgo(iso: string): string {
 
 export default function Home() {
   const [account, setAccount] = useState<Account | null>(null);
+  const [reported, setReported] = useState(false);
+  const [selectedGame, setSelectedGame] = useState<Game>("tsunami");
   const [selectedTier, setSelectedTier] = useState<Tier>("free");
-  const [cooldown, setCooldown] = useState<number>(0);
   const { toast } = useToast();
   const qc = useQueryClient();
+
   const stats = useGetStats({
     query: { queryKey: getGetStatsQueryKey(), refetchInterval: 8000 },
   });
@@ -105,6 +153,7 @@ export default function Home() {
     mutation: {
       onSuccess: (data) => {
         setAccount(data);
+        setReported(false);
         fireConfetti();
         qc.invalidateQueries({ queryKey: getGetStatsQueryKey() });
         qc.invalidateQueries({ queryKey: getGetRecentClaimsQueryKey() });
@@ -115,31 +164,35 @@ export default function Home() {
             ? ((err as { data: unknown }).data as Record<string, unknown>)
             : undefined;
         const msg = data && typeof data.error === "string" ? data.error : "Có lỗi xảy ra, vui lòng thử lại";
-        const retry = data && typeof data.retryAfterSeconds === "number" ? data.retryAfterSeconds : 0;
-        if (retry > 0) setCooldown(retry);
         toast({ title: "Không thể nhận", description: msg, variant: "destructive" });
       },
     },
   });
 
+  const report = useReportAccount({
+    mutation: {
+      onSuccess: () => {
+        setReported(true);
+        toast({ title: "Cảm ơn bạn đã báo cáo!" });
+      },
+      onError: () => toast({ title: "Báo cáo thất bại", variant: "destructive" }),
+    },
+  });
+
   const totalClaimed = stats.data?.totalClaimed ?? 0;
-  const byTier = stats.data?.byTier ?? { free: 0, vip: 0, premium: 0 };
-  const tierAvailable = byTier[selectedTier] ?? 0;
   const totalAvailable = stats.data?.available ?? 0;
+  const gameStats = stats.data?.byGame?.[selectedGame] ?? {
+    free: 0,
+    vip: 0,
+    premium: 0,
+    total: 0,
+  };
+  const tierAvailable = gameStats[selectedTier] ?? 0;
   const recentItems = recent.data ?? [];
 
-  const formatCooldown = (s: number) => {
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
-    const sec = s % 60;
-    if (h > 0) return `${h}h ${m}m`;
-    if (m > 0) return `${m}m ${sec}s`;
-    return `${sec}s`;
-  };
-
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
-      <div className="text-center space-y-3 mb-8">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <div className="text-center space-y-3 mb-6">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-semibold">
           <Sparkles className="w-3.5 h-3.5" />
           Miễn phí 100% · Cập nhật mỗi ngày
@@ -152,7 +205,7 @@ export default function Home() {
           miễn phí
         </h1>
         <p className="text-muted-foreground max-w-xl mx-auto">
-          Chọn loại tài khoản bạn muốn rồi bấm <b>NHẬN ACC</b>. Đừng quên đổi mật khẩu sau khi đăng nhập.
+          Chọn <b>tựa game</b> và <b>loại acc</b> bạn muốn rồi bấm <b>NHẬN ACC</b>.
         </p>
       </div>
 
@@ -161,14 +214,16 @@ export default function Home() {
           <div className="ticker-track text-xs text-muted-foreground">
             {[...recentItems, ...recentItems].map((c, i) => {
               const meta = TIER_META[c.tier];
+              const g = GAME_META[c.game];
               return (
                 <span key={i} className="inline-flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                   <b className="text-foreground font-mono">{c.maskedUsername}</b>
-                  <span>vừa nhận</span>
+                  <span>nhận</span>
                   <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${meta.badgeClass}`}>
                     {meta.label}
                   </span>
+                  <span className="text-foreground/80">· {g.short}</span>
                   <span className="opacity-70">· {timeAgo(c.claimedAt)}</span>
                 </span>
               );
@@ -177,17 +232,49 @@ export default function Home() {
         </div>
       )}
 
+      {/* Game selector */}
+      <div className="grid grid-cols-2 gap-3 mb-4">
+        {GAMES.map((g) => {
+          const Icon = g.icon;
+          const tt = stats.data?.byGame?.[g.id]?.total ?? 0;
+          const active = selectedGame === g.id;
+          return (
+            <button
+              key={g.id}
+              onClick={() => setSelectedGame(g.id)}
+              className={`relative overflow-hidden rounded-xl border p-4 text-left transition-all hover-elevate bg-gradient-to-br ${g.bg} ${
+                active
+                  ? `${g.ring} ring-2 ring-offset-2 ring-offset-background border-current scale-[1.01]`
+                  : "border-border opacity-80"
+              }`}
+            >
+              <div className="flex items-center gap-2 mb-1">
+                <Icon className="w-5 h-5 text-foreground" />
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  Game
+                </span>
+              </div>
+              <div className="font-extrabold leading-tight">{g.label}</div>
+              <div className="mt-2 text-xs text-muted-foreground">
+                <b className="text-foreground">{tt}</b> acc còn
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tier selector */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
         {TIERS.map((t) => {
           const Icon = t.icon;
-          const count = byTier[t.id] ?? 0;
+          const count = gameStats[t.id] ?? 0;
           const active = selectedTier === t.id;
           return (
             <button
               key={t.id}
               onClick={() => setSelectedTier(t.id)}
               className={`text-left rounded-xl border p-3 sm:p-4 bg-gradient-to-br transition-all hover-elevate ${t.className} ${
-                active ? "ring-2 ring-offset-2 ring-offset-background ring-current scale-[1.02]" : "opacity-80"
+                active ? "ring-2 ring-offset-2 ring-offset-background ring-current scale-[1.02]" : "opacity-75"
               }`}
             >
               <div className="flex items-center gap-2">
@@ -223,17 +310,15 @@ export default function Home() {
               </div>
               <Button
                 size="lg"
-                onClick={() => claim.mutate({ params: { tier: selectedTier } })}
-                disabled={claim.isPending || tierAvailable === 0 || cooldown > 0}
+                onClick={() =>
+                  claim.mutate({ params: { tier: selectedTier, game: selectedGame } })
+                }
+                disabled={claim.isPending || tierAvailable === 0}
                 className="btn-glow text-lg font-bold px-10 py-6 bg-red-600 hover:bg-red-500 text-white"
               >
                 {claim.isPending ? (
                   <>
                     <Loader2 className="w-5 h-5 mr-2 animate-spin" /> Đang xử lý...
-                  </>
-                ) : cooldown > 0 ? (
-                  <>
-                    <Clock className="w-5 h-5 mr-2" /> Chờ {formatCooldown(cooldown)}
                   </>
                 ) : tierAvailable === 0 ? (
                   `Hết acc ${TIER_META[selectedTier].label}`
@@ -242,7 +327,7 @@ export default function Home() {
                 )}
               </Button>
               <p className="text-xs text-muted-foreground mt-4 max-w-sm">
-                Mỗi IP chỉ nhận 1 tài khoản trong 24 giờ. Hãy lưu lại thông tin sau khi nhận.
+                Sau khi nhận, hãy đổi mật khẩu ngay để giữ acc của riêng bạn.
               </p>
             </div>
           ) : (
@@ -251,11 +336,14 @@ export default function Home() {
                 <div className="inline-flex items-center gap-2 text-emerald-400 font-semibold">
                   <Check className="w-5 h-5" /> Nhận thành công!
                 </div>
-                <div className="mt-1">
+                <div className="mt-1 flex items-center justify-center gap-2 flex-wrap">
                   <span
                     className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold border ${TIER_META[account.tier].badgeClass}`}
                   >
                     {TIER_META[account.tier].label}
+                  </span>
+                  <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold border border-border bg-secondary text-foreground">
+                    {GAME_META[account.game].short}
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -270,12 +358,35 @@ export default function Home() {
                   {account.note}
                 </div>
               )}
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" onClick={() => setAccount(null)}>
+                  Ẩn thông tin
+                </Button>
+                <Button
+                  variant="outline"
+                  className="text-red-400 border-red-500/40 hover:bg-red-500/10"
+                  onClick={() => report.mutate({ id: account.id })}
+                  disabled={report.isPending || reported}
+                >
+                  {reported ? (
+                    <>
+                      <Check className="w-4 h-4 mr-2" /> Đã báo cáo
+                    </>
+                  ) : (
+                    <>
+                      <Flag className="w-4 h-4 mr-2" /> Acc lỗi
+                    </>
+                  )}
+                </Button>
+              </div>
               <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => setAccount(null)}
+                className="w-full bg-red-600 hover:bg-red-500"
+                onClick={() => {
+                  setAccount(null);
+                  setReported(false);
+                }}
               >
-                Ẩn thông tin
+                <Gift className="w-4 h-4 mr-2" /> Nhận tiếp acc khác
               </Button>
             </div>
           )}
@@ -284,7 +395,7 @@ export default function Home() {
 
       <div className="mt-8 grid sm:grid-cols-3 gap-3 text-center">
         {[
-          { t: "1", d: "Chọn loại tài khoản" },
+          { t: "1", d: "Chọn game & loại acc" },
           { t: "2", d: "Bấm Nhận Acc & sao chép" },
           { t: "3", d: "Đăng nhập & đổi mật khẩu" },
         ].map((s) => (
@@ -305,19 +416,19 @@ export default function Home() {
           <div>
             <div className="font-semibold">Acc có an toàn không?</div>
             <div className="text-muted-foreground">
-              Hãy đổi mật khẩu ngay sau khi đăng nhập để bảo vệ tài khoản.
-            </div>
-          </div>
-          <div>
-            <div className="font-semibold">Tại sao mỗi 24 giờ chỉ nhận 1 acc?</div>
-            <div className="text-muted-foreground">
-              Để mọi người đều có cơ hội nhận. Đừng spam nhé!
+              Hãy đổi mật khẩu ngay sau khi đăng nhập để giữ acc lâu dài.
             </div>
           </div>
           <div>
             <div className="font-semibold">Acc đăng nhập không được thì sao?</div>
             <div className="text-muted-foreground">
-              Có thể acc đã bị người khác đổi mật khẩu trước. Quay lại sau 24 giờ và thử acc khác.
+              Bấm <b>"Acc lỗi"</b> để báo cho admin, sau đó bấm <b>"Nhận tiếp acc khác"</b>.
+            </div>
+          </div>
+          <div>
+            <div className="font-semibold">Có giới hạn số lần nhận không?</div>
+            <div className="text-muted-foreground">
+              Không! Bạn có thể nhận thêm acc khác bất cứ lúc nào (miễn còn trong kho).
             </div>
           </div>
         </div>

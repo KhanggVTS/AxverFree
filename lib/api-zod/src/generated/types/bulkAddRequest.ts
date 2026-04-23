@@ -5,10 +5,12 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { Game } from "./game";
 import type { Tier } from "./tier";
 
 export interface BulkAddRequest {
-  /** Multiline list, each line "username:password" or "username:password:tier" or "username|password|tier" */
+  /** Multiline list, each line "username:password" with optional ":tier" and ":game" */
   text: string;
   defaultTier?: Tier;
+  defaultGame?: Game;
 }

@@ -3,6 +3,10 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 
 export type Tier = "free" | "vip" | "premium";
+export type Game = "tsunami" | "bloxfruits";
+
+export const GAMES: Game[] = ["tsunami", "bloxfruits"];
+export const TIERS: Tier[] = ["free", "vip", "premium"];
 
 export type StoredAccount = {
   id: string;
@@ -10,55 +14,39 @@ export type StoredAccount = {
   password: string;
   note?: string;
   tier: Tier;
+  game: Game;
   claimed: boolean;
   createdAt: string;
   claimedAt?: string;
-};
-
-type ClaimLog = {
-  ip: string;
-  at: string;
+  reportCount: number;
 };
 
 const DATA_DIR = path.resolve(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "accounts.json");
-const CLAIMS_FILE = path.join(DATA_DIR, "claims.json");
 
-export const COOLDOWN_MS = 24 * 60 * 60 * 1000;
-
-function ensureFiles(): void {
+function ensureFile(): void {
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
   if (!fs.existsSync(DATA_FILE)) fs.writeFileSync(DATA_FILE, "[]", "utf8");
-  if (!fs.existsSync(CLAIMS_FILE)) fs.writeFileSync(CLAIMS_FILE, "[]", "utf8");
 }
 
 function readAll(): StoredAccount[] {
-  ensureFiles();
+  ensureFile();
   try {
     const items = JSON.parse(fs.readFileSync(DATA_FILE, "utf8")) as StoredAccount[];
-    return items.map((a) => ({ ...a, tier: (a.tier ?? "free") as Tier }));
+    return items.map((a) => ({
+      ...a,
+      tier: (a.tier ?? "free") as Tier,
+      game: (a.game ?? "tsunami") as Game,
+      reportCount: a.reportCount ?? 0,
+    }));
   } catch {
     return [];
   }
 }
 
 function writeAll(items: StoredAccount[]): void {
-  ensureFiles();
+  ensureFile();
   fs.writeFileSync(DATA_FILE, JSON.stringify(items, null, 2), "utf8");
-}
-
-function readClaims(): ClaimLog[] {
-  ensureFiles();
-  try {
-    return JSON.parse(fs.readFileSync(CLAIMS_FILE, "utf8")) as ClaimLog[];
-  } catch {
-    return [];
-  }
-}
-
-function writeClaims(items: ClaimLog[]): void {
-  ensureFiles();
-  fs.writeFileSync(CLAIMS_FILE, JSON.stringify(items, null, 2), "utf8");
 }
 
 export function listAccounts(): StoredAccount[] {
@@ -70,6 +58,7 @@ export function addAccount(input: {
   password: string;
   note?: string;
   tier?: Tier;
+  game?: Game;
 }): StoredAccount {
   const items = readAll();
   const acc: StoredAccount = {
@@ -78,23 +67,36 @@ export function addAccount(input: {
     password: input.password,
     note: input.note,
     tier: input.tier ?? "free",
+    game: input.game ?? "tsunami",
     claimed: false,
     createdAt: new Date().toISOString(),
+    reportCount: 0,
   };
   items.push(acc);
   writeAll(items);
   return acc;
 }
 
-export function bulkAddAccounts(text: string, defaultTier: Tier = "free"): {
-  added: number;
-  skipped: number;
-} {
+function parseTier(s: string | undefined): Tier | undefined {
+  const v = (s ?? "").toLowerCase();
+  return TIERS.includes(v as Tier) ? (v as Tier) : undefined;
+}
+function parseGame(s: string | undefined): Game | undefined {
+  const v = (s ?? "").toLowerCase();
+  if (v === "tsunami" || v === "brainrot" || v === "escape") return "tsunami";
+  if (v === "bloxfruits" || v === "bloxfruit" || v === "blox") return "bloxfruits";
+  return undefined;
+}
+
+export function bulkAddAccounts(
+  text: string,
+  defaultTier: Tier = "free",
+  defaultGame: Game = "tsunami",
+): { added: number; skipped: number } {
   const items = readAll();
   let added = 0;
   let skipped = 0;
-  const lines = text.split(/\r?\n/);
-  for (const raw of lines) {
+  for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
     const parts = line.split(/[:|,\s\t]+/).filter(Boolean);
@@ -102,19 +104,27 @@ export function bulkAddAccounts(text: string, defaultTier: Tier = "free"): {
       skipped++;
       continue;
     }
-    const [username, password, tierRaw, ...noteParts] = parts;
-    const tier: Tier = ["free", "vip", "premium"].includes((tierRaw ?? "").toLowerCase())
-      ? ((tierRaw as string).toLowerCase() as Tier)
-      : defaultTier;
-    const note = noteParts.length ? noteParts.join(" ") : undefined;
+    const [username, password, ...rest] = parts;
+    let tier: Tier = defaultTier;
+    let game: Game = defaultGame;
+    const noteParts: string[] = [];
+    for (const r of rest) {
+      const t = parseTier(r);
+      const g = parseGame(r);
+      if (t) tier = t;
+      else if (g) game = g;
+      else noteParts.push(r);
+    }
     items.push({
       id: randomUUID(),
       username,
       password,
-      note,
+      note: noteParts.length ? noteParts.join(" ") : undefined,
       tier,
+      game,
       claimed: false,
       createdAt: new Date().toISOString(),
+      reportCount: 0,
     });
     added++;
   }
@@ -130,45 +140,77 @@ export function deleteAccount(id: string): boolean {
   return true;
 }
 
-export function checkCooldown(ip: string): number {
-  const now = Date.now();
-  const claims = readClaims().filter((c) => now - new Date(c.at).getTime() < COOLDOWN_MS);
-  const last = claims.find((c) => c.ip === ip);
-  if (!last) return 0;
-  const elapsed = now - new Date(last.at).getTime();
-  return Math.max(0, Math.ceil((COOLDOWN_MS - elapsed) / 1000));
-}
-
-function recordClaim(ip: string): void {
-  const now = Date.now();
-  const claims = readClaims().filter((c) => now - new Date(c.at).getTime() < COOLDOWN_MS);
-  claims.push({ ip, at: new Date(now).toISOString() });
-  writeClaims(claims);
-}
-
-export function claimOne(opts: { ip: string; tier?: Tier }): StoredAccount | null {
+export function clearReports(id: string): boolean {
   const items = readAll();
-  const idx = items.findIndex((a) => !a.claimed && (!opts.tier || a.tier === opts.tier));
+  const idx = items.findIndex((a) => a.id === id);
+  if (idx === -1) return false;
+  items[idx].reportCount = 0;
+  writeAll(items);
+  return true;
+}
+
+export function reportAccount(id: string): boolean {
+  const items = readAll();
+  const idx = items.findIndex((a) => a.id === id);
+  if (idx === -1) return false;
+  items[idx].reportCount = (items[idx].reportCount ?? 0) + 1;
+  writeAll(items);
+  return true;
+}
+
+export function claimOne(opts: { tier?: Tier; game?: Game }): StoredAccount | null {
+  const items = readAll();
+  const idx = items.findIndex(
+    (a) =>
+      !a.claimed &&
+      (!opts.tier || a.tier === opts.tier) &&
+      (!opts.game || a.game === opts.game),
+  );
   if (idx === -1) return null;
   items[idx].claimed = true;
   items[idx].claimedAt = new Date().toISOString();
   writeAll(items);
-  recordClaim(opts.ip);
   return items[idx];
+}
+
+function tierCounts(items: StoredAccount[], game: Game) {
+  const inGame = items.filter((a) => a.game === game && !a.claimed);
+  return {
+    free: inGame.filter((a) => a.tier === "free").length,
+    vip: inGame.filter((a) => a.tier === "vip").length,
+    premium: inGame.filter((a) => a.tier === "premium").length,
+    total: inGame.length,
+  };
 }
 
 export function publicStats() {
   const items = readAll();
   const available = items.filter((a) => !a.claimed);
-  const byTier = {
-    free: available.filter((a) => a.tier === "free").length,
-    vip: available.filter((a) => a.tier === "vip").length,
-    premium: available.filter((a) => a.tier === "premium").length,
-  };
   return {
     available: available.length,
     totalClaimed: items.length - available.length,
-    byTier,
+    byGame: {
+      tsunami: tierCounts(items, "tsunami"),
+      bloxfruits: tierCounts(items, "bloxfruits"),
+    },
+  };
+}
+
+function gameStats(items: StoredAccount[], game: Game) {
+  const tItems = items.filter((a) => a.game === game);
+  const tierData = (t: Tier) => {
+    const sub = tItems.filter((a) => a.tier === t);
+    return {
+      available: sub.filter((a) => !a.claimed).length,
+      claimed: sub.filter((a) => a.claimed).length,
+    };
+  };
+  return {
+    available: tItems.filter((a) => !a.claimed).length,
+    claimed: tItems.filter((a) => a.claimed).length,
+    free: tierData("free"),
+    vip: tierData("vip"),
+    premium: tierData("premium"),
   };
 }
 
@@ -176,13 +218,6 @@ export function adminStats() {
   const items = readAll();
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const tierData = (t: Tier) => {
-    const tItems = items.filter((a) => a.tier === t);
-    return {
-      available: tItems.filter((a) => !a.claimed).length,
-      claimed: tItems.filter((a) => a.claimed).length,
-    };
-  };
   return {
     total: items.length,
     available: items.filter((a) => !a.claimed).length,
@@ -190,10 +225,10 @@ export function adminStats() {
     claimedToday: items.filter(
       (a) => a.claimed && a.claimedAt && new Date(a.claimedAt).getTime() >= today.getTime(),
     ).length,
-    byTier: {
-      free: tierData("free"),
-      vip: tierData("vip"),
-      premium: tierData("premium"),
+    reportedCount: items.filter((a) => (a.reportCount ?? 0) > 0).length,
+    byGame: {
+      tsunami: gameStats(items, "tsunami"),
+      bloxfruits: gameStats(items, "bloxfruits"),
     },
   };
 }
@@ -205,13 +240,11 @@ export function recentClaims(limit = 12) {
     .slice(0, limit);
   return items.map((a) => {
     const u = a.username;
-    const masked =
-      u.length <= 3
-        ? u[0] + "***"
-        : u.slice(0, 2) + "***" + u.slice(-1);
+    const masked = u.length <= 3 ? u[0] + "***" : u.slice(0, 2) + "***" + u.slice(-1);
     return {
       maskedUsername: masked,
       tier: a.tier,
+      game: a.game,
       claimedAt: a.claimedAt as string,
     };
   });

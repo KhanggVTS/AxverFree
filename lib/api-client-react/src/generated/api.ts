@@ -26,7 +26,6 @@ import type {
   BulkAddRequest,
   BulkAddResponse,
   ClaimAccountParams,
-  CooldownResponse,
   ErrorResponse,
   OkResponse,
   RecentClaim,
@@ -72,7 +71,7 @@ export const claimAccount = async (
 };
 
 export const getClaimAccountMutationOptions = <
-  TError = ErrorType<ErrorResponse | CooldownResponse>,
+  TError = ErrorType<ErrorResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -113,15 +112,13 @@ export type ClaimAccountMutationResult = NonNullable<
   Awaited<ReturnType<typeof claimAccount>>
 >;
 
-export type ClaimAccountMutationError = ErrorType<
-  ErrorResponse | CooldownResponse
->;
+export type ClaimAccountMutationError = ErrorType<ErrorResponse>;
 
 /**
  * @summary Claim a free Roblox account
  */
 export const useClaimAccount = <
-  TError = ErrorType<ErrorResponse | CooldownResponse>,
+  TError = ErrorType<ErrorResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -279,6 +276,90 @@ export function useGetRecentClaims<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Report a claimed account as broken
+ */
+export const getReportAccountUrl = (id: string) => {
+  return `/api/accounts/${id}/report`;
+};
+
+export const reportAccount = async (
+  id: string,
+  options?: RequestInit,
+): Promise<OkResponse> => {
+  return customFetch<OkResponse>(getReportAccountUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getReportAccountMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reportAccount>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reportAccount>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["reportAccount"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reportAccount>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return reportAccount(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReportAccountMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reportAccount>>
+>;
+
+export type ReportAccountMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Report a claimed account as broken
+ */
+export const useReportAccount = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reportAccount>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof reportAccount>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getReportAccountMutationOptions(options));
+};
 
 /**
  * @summary Admin login
@@ -770,6 +851,90 @@ export const useDeleteAccount = <
   TContext
 > => {
   return useMutation(getDeleteAccountMutationOptions(options));
+};
+
+/**
+ * @summary Clear report count on an account
+ */
+export const getClearReportsUrl = (id: string) => {
+  return `/api/admin/accounts/${id}/clear-reports`;
+};
+
+export const clearReports = async (
+  id: string,
+  options?: RequestInit,
+): Promise<OkResponse> => {
+  return customFetch<OkResponse>(getClearReportsUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getClearReportsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof clearReports>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof clearReports>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["clearReports"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof clearReports>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return clearReports(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ClearReportsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof clearReports>>
+>;
+
+export type ClearReportsMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Clear report count on an account
+ */
+export const useClearReports = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof clearReports>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof clearReports>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getClearReportsMutationOptions(options));
 };
 
 /**

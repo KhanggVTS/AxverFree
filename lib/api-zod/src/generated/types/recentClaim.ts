@@ -5,10 +5,12 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { Game } from "./game";
 import type { Tier } from "./tier";
 
 export interface RecentClaim {
   maskedUsername: string;
   tier: Tier;
+  game: Game;
   claimedAt: string;
 }

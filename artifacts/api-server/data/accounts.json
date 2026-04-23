@@ -1,59 +1,112 @@
 [
   {
-    "id": "a236d691-19f3-41ca-b803-85e12cf2c713",
-    "username": "PlayerNoob123",
-    "password": "Roblox@2025",
+    "id": "773b0051-9848-40cf-9d26-21a1b5f832da",
+    "username": "WaveRider01",
+    "password": "Pass123",
     "tier": "free",
+    "game": "tsunami",
     "claimed": false,
-    "createdAt": "2026-04-22T08:09:13.326Z"
+    "createdAt": "2026-04-23T10:12:04.665Z",
+    "reportCount": 0
   },
   {
-    "id": "b68deb22-d21c-4d43-93ea-97f721ee1ce3",
-    "username": "DragonSlayerVN",
-    "password": "VietNam$Top",
-    "tier": "free",
-    "claimed": false,
-    "createdAt": "2026-04-22T08:09:13.326Z"
-  },
-  {
-    "id": "f00246a0-23d1-4a9e-a938-0420dea39dc8",
-    "username": "PinkUnicornXX",
-    "password": "Magic#123",
-    "tier": "free",
-    "claimed": false,
-    "createdAt": "2026-04-22T08:09:13.326Z"
-  },
-  {
-    "id": "b95749fc-9343-4ffd-8042-1b426b2dfec7",
-    "username": "VipKid01",
-    "password": "Robux500",
+    "id": "598eb2ac-4e34-4f0c-b801-93ead6bce842",
+    "username": "TsuPro",
+    "password": "Hello456",
     "tier": "vip",
+    "game": "tsunami",
     "claimed": false,
-    "createdAt": "2026-04-22T08:09:13.326Z"
+    "createdAt": "2026-04-23T10:12:04.665Z",
+    "reportCount": 0
   },
   {
-    "id": "7ea11127-aa15-43e4-ae5e-39dcf5ed8946",
-    "username": "VipMaster",
-    "password": "Pro2026",
-    "tier": "vip",
-    "claimed": false,
-    "createdAt": "2026-04-22T08:09:13.326Z"
-  },
-  {
-    "id": "ee30e8e6-25a5-4e4f-ade7-d1530ddb91f7",
-    "username": "KingPrem01",
-    "password": "UltraSecure",
+    "id": "06540738-8720-469e-9ca2-f0c9367f78e4",
+    "username": "TsuKing",
+    "password": "Diamond",
     "tier": "premium",
-    "claimed": true,
-    "createdAt": "2026-04-22T08:09:13.326Z",
-    "claimedAt": "2026-04-22T08:09:40.057Z"
+    "game": "tsunami",
+    "claimed": false,
+    "createdAt": "2026-04-23T10:12:04.665Z",
+    "reportCount": 0
   },
   {
-    "id": "a1eb1c3d-9f37-4f85-be2c-57227e986ac1",
-    "username": "DiamondPlayer",
+    "id": "19e73eb5-6610-4b04-8746-ccd04807abc1",
+    "username": "Surfer22",
+    "password": "WavePass",
+    "tier": "free",
+    "game": "tsunami",
+    "claimed": false,
+    "createdAt": "2026-04-23T10:12:04.665Z",
+    "reportCount": 0
+  },
+  {
+    "id": "0f158d4b-29cb-47ea-8f92-a3cdf4a9efdc",
+    "username": "VipRider",
+    "password": "RobuxKing",
+    "tier": "vip",
+    "game": "tsunami",
+    "claimed": false,
+    "createdAt": "2026-04-23T10:12:04.665Z",
+    "reportCount": 0
+  },
+  {
+    "id": "80ad7061-9e7c-49bd-8875-5f804e4be3f5",
+    "username": "GodOfWaves",
     "password": "Elite999",
     "tier": "premium",
+    "game": "tsunami",
     "claimed": false,
-    "createdAt": "2026-04-22T08:09:13.326Z"
+    "createdAt": "2026-04-23T10:12:04.665Z",
+    "reportCount": 0
+  },
+  {
+    "id": "cef811a4-1677-4a4d-99dd-32319f58d469",
+    "username": "BloxNoob1",
+    "password": "abc123",
+    "tier": "free",
+    "game": "bloxfruits",
+    "claimed": false,
+    "createdAt": "2026-04-23T10:12:04.703Z",
+    "reportCount": 0
+  },
+  {
+    "id": "1526fc6e-a037-4f31-98fa-66311bffb9fc",
+    "username": "LuffyVN",
+    "password": "Gomu999",
+    "tier": "vip",
+    "game": "bloxfruits",
+    "claimed": false,
+    "createdAt": "2026-04-23T10:12:04.703Z",
+    "reportCount": 0
+  },
+  {
+    "id": "84e72a6a-7100-41e6-8298-58afd263e9cd",
+    "username": "GearFifth",
+    "password": "KingHaki",
+    "tier": "premium",
+    "game": "bloxfruits",
+    "claimed": false,
+    "createdAt": "2026-04-23T10:12:04.703Z",
+    "reportCount": 0
+  },
+  {
+    "id": "5ea4d548-c158-4821-abcc-e0bf48ab837a",
+    "username": "FruitKid",
+    "password": "Berry555",
+    "tier": "free",
+    "game": "bloxfruits",
+    "claimed": false,
+    "createdAt": "2026-04-23T10:12:04.703Z",
+    "reportCount": 0
+  },
+  {
+    "id": "8ab2f529-7b3f-4e8f-9211-de7bd20848da",
+    "username": "DevilFruit",
+    "password": "Awakened",
+    "tier": "vip",
+    "game": "bloxfruits",
+    "claimed": false,
+    "createdAt": "2026-04-23T10:12:04.703Z",
+    "reportCount": 0
   }
 ]

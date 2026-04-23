@@ -12,6 +12,7 @@ import * as zod from "zod";
  */
 export const ClaimAccountQueryParams = zod.object({
   tier: zod.enum(["free", "vip", "premium"]).optional(),
+  game: zod.enum(["tsunami", "bloxfruits"]).optional(),
 });
 
 export const ClaimAccountResponse = zod.object({
@@ -20,6 +21,7 @@ export const ClaimAccountResponse = zod.object({
   password: zod.string(),
   note: zod.string().optional(),
   tier: zod.enum(["free", "vip", "premium"]),
+  game: zod.enum(["tsunami", "bloxfruits"]),
 });
 
 /**
@@ -28,10 +30,19 @@ export const ClaimAccountResponse = zod.object({
 export const GetStatsResponse = zod.object({
   available: zod.number(),
   totalClaimed: zod.number(),
-  byTier: zod.object({
-    free: zod.number(),
-    vip: zod.number(),
-    premium: zod.number(),
+  byGame: zod.object({
+    tsunami: zod.object({
+      free: zod.number(),
+      vip: zod.number(),
+      premium: zod.number(),
+      total: zod.number(),
+    }),
+    bloxfruits: zod.object({
+      free: zod.number(),
+      vip: zod.number(),
+      premium: zod.number(),
+      total: zod.number(),
+    }),
   }),
 });
 
@@ -41,9 +52,21 @@ export const GetStatsResponse = zod.object({
 export const GetRecentClaimsResponseItem = zod.object({
   maskedUsername: zod.string(),
   tier: zod.enum(["free", "vip", "premium"]),
+  game: zod.enum(["tsunami", "bloxfruits"]),
   claimedAt: zod.string(),
 });
 export const GetRecentClaimsResponse = zod.array(GetRecentClaimsResponseItem);
+
+/**
+ * @summary Report a claimed account as broken
+ */
+export const ReportAccountParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const ReportAccountResponse = zod.object({
+  ok: zod.boolean(),
+});
 
 /**
  * @summary Admin login
@@ -68,18 +91,39 @@ export const GetAdminStatsResponse = zod.object({
   available: zod.number(),
   claimed: zod.number(),
   claimedToday: zod.number(),
-  byTier: zod.object({
-    free: zod.object({
+  reportedCount: zod.number(),
+  byGame: zod.object({
+    tsunami: zod.object({
       available: zod.number(),
       claimed: zod.number(),
+      free: zod.object({
+        available: zod.number(),
+        claimed: zod.number(),
+      }),
+      vip: zod.object({
+        available: zod.number(),
+        claimed: zod.number(),
+      }),
+      premium: zod.object({
+        available: zod.number(),
+        claimed: zod.number(),
+      }),
     }),
-    vip: zod.object({
+    bloxfruits: zod.object({
       available: zod.number(),
       claimed: zod.number(),
-    }),
-    premium: zod.object({
-      available: zod.number(),
-      claimed: zod.number(),
+      free: zod.object({
+        available: zod.number(),
+        claimed: zod.number(),
+      }),
+      vip: zod.object({
+        available: zod.number(),
+        claimed: zod.number(),
+      }),
+      premium: zod.object({
+        available: zod.number(),
+        claimed: zod.number(),
+      }),
     }),
   }),
 });
@@ -97,9 +141,11 @@ export const ListAccountsResponseItem = zod.object({
   password: zod.string(),
   note: zod.string().optional(),
   tier: zod.enum(["free", "vip", "premium"]),
+  game: zod.enum(["tsunami", "bloxfruits"]),
   claimed: zod.boolean(),
   createdAt: zod.string(),
   claimedAt: zod.string().optional(),
+  reportCount: zod.number(),
 });
 export const ListAccountsResponse = zod.array(ListAccountsResponseItem);
 
@@ -115,6 +161,7 @@ export const AddAccountBody = zod.object({
   password: zod.string().min(1),
   note: zod.string().optional(),
   tier: zod.enum(["free", "vip", "premium"]).optional(),
+  game: zod.enum(["tsunami", "bloxfruits"]).optional(),
 });
 
 export const AddAccountResponse = zod.object({
@@ -123,9 +170,11 @@ export const AddAccountResponse = zod.object({
   password: zod.string(),
   note: zod.string().optional(),
   tier: zod.enum(["free", "vip", "premium"]),
+  game: zod.enum(["tsunami", "bloxfruits"]),
   claimed: zod.boolean(),
   createdAt: zod.string(),
   claimedAt: zod.string().optional(),
+  reportCount: zod.number(),
 });
 
 /**
@@ -139,9 +188,10 @@ export const BulkAddAccountsBody = zod.object({
   text: zod
     .string()
     .describe(
-      'Multiline list, each line \"username:password\" or \"username:password:tier\" or \"username|password|tier\"',
+      'Multiline list, each line \"username:password\" with optional \":tier\" and \":game\"',
     ),
   defaultTier: zod.enum(["free", "vip", "premium"]).optional(),
+  defaultGame: zod.enum(["tsunami", "bloxfruits"]).optional(),
 });
 
 export const BulkAddAccountsResponse = zod.object({
@@ -161,6 +211,21 @@ export const DeleteAccountHeader = zod.object({
 });
 
 export const DeleteAccountResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Clear report count on an account
+ */
+export const ClearReportsParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const ClearReportsHeader = zod.object({
+  "x-admin-token": zod.string(),
+});
+
+export const ClearReportsResponse = zod.object({
   ok: zod.boolean(),
 });
 

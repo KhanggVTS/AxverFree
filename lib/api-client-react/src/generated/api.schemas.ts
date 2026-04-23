@@ -13,12 +13,20 @@ export const Tier = {
   premium: "premium",
 } as const;
 
+export type Game = (typeof Game)[keyof typeof Game];
+
+export const Game = {
+  tsunami: "tsunami",
+  bloxfruits: "bloxfruits",
+} as const;
+
 export interface Account {
   id: string;
   username: string;
   password: string;
   note?: string;
   tier: Tier;
+  game: Game;
 }
 
 export interface AdminAccount {
@@ -27,9 +35,11 @@ export interface AdminAccount {
   password: string;
   note?: string;
   tier: Tier;
+  game: Game;
   claimed: boolean;
   createdAt: string;
   claimedAt?: string;
+  reportCount: number;
 }
 
 export interface AddAccountRequest {
@@ -39,12 +49,14 @@ export interface AddAccountRequest {
   password: string;
   note?: string;
   tier?: Tier;
+  game?: Game;
 }
 
 export interface BulkAddRequest {
-  /** Multiline list, each line "username:password" or "username:password:tier" or "username|password|tier" */
+  /** Multiline list, each line "username:password" with optional ":tier" and ":game" */
   text: string;
   defaultTier?: Tier;
+  defaultGame?: Game;
 }
 
 export interface BulkAddResponse {
@@ -60,27 +72,40 @@ export interface AdminTokenResponse {
   token: string;
 }
 
-export type StatsByTier = {
+export interface GameTierCounts {
   free: number;
   vip: number;
   premium: number;
+  total: number;
+}
+
+export type StatsByGame = {
+  tsunami: GameTierCounts;
+  bloxfruits: GameTierCounts;
 };
 
 export interface Stats {
   available: number;
   totalClaimed: number;
-  byTier: StatsByTier;
+  byGame: StatsByGame;
 }
 
-export interface TierCounts {
+export interface AdminTierCounts {
   available: number;
   claimed: number;
 }
 
-export type AdminStatsByTier = {
-  free: TierCounts;
-  vip: TierCounts;
-  premium: TierCounts;
+export interface AdminGameStats {
+  available: number;
+  claimed: number;
+  free: AdminTierCounts;
+  vip: AdminTierCounts;
+  premium: AdminTierCounts;
+}
+
+export type AdminStatsByGame = {
+  tsunami: AdminGameStats;
+  bloxfruits: AdminGameStats;
 };
 
 export interface AdminStats {
@@ -88,18 +113,15 @@ export interface AdminStats {
   available: number;
   claimed: number;
   claimedToday: number;
-  byTier: AdminStatsByTier;
+  reportedCount: number;
+  byGame: AdminStatsByGame;
 }
 
 export interface RecentClaim {
   maskedUsername: string;
   tier: Tier;
+  game: Game;
   claimedAt: string;
-}
-
-export interface CooldownResponse {
-  error: string;
-  retryAfterSeconds: number;
 }
 
 export interface OkResponse {
@@ -112,6 +134,7 @@ export interface ErrorResponse {
 
 export type ClaimAccountParams = {
   tier?: ClaimAccountTier;
+  game?: Game;
 };
 
 export type ClaimAccountTier =

@@ -6,7 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ClaimAccountTier } from "./claimAccountTier";
+import type { Game } from "./game";
 
 export type ClaimAccountParams = {
   tier?: ClaimAccountTier;
+  game?: Game;
 };

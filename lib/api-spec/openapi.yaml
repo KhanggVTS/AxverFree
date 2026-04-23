@@ -24,6 +24,11 @@ paths:
           schema:
             type: string
             enum: [free, vip, premium]
+        - in: query
+          name: game
+          required: false
+          schema:
+            $ref: "#/components/schemas/Game"
       responses:
         "200":
           description: Account claimed
@@ -37,12 +42,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "429":
-          description: Cooldown active
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CooldownResponse"
   /accounts/stats:
     get:
       operationId: getStats
@@ -69,6 +68,30 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/RecentClaim"
+  /accounts/{id}/report:
+    post:
+      operationId: reportAccount
+      tags: [accounts]
+      summary: Report a claimed account as broken
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Reported
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/login:
     post:
       operationId: adminLogin
@@ -231,6 +254,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /admin/accounts/{id}/clear-reports:
+    post:
+      operationId: clearReports
+      tags: [admin]
+      summary: Clear report count on an account
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: x-admin-token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/export:
     get:
       operationId: exportClaimed
@@ -260,9 +312,12 @@ components:
     Tier:
       type: string
       enum: [free, vip, premium]
+    Game:
+      type: string
+      enum: [tsunami, bloxfruits]
     Account:
       type: object
-      required: [id, username, password, tier]
+      required: [id, username, password, tier, game]
       properties:
         id:
           type: string
@@ -274,9 +329,11 @@ components:
           type: string
         tier:
           $ref: "#/components/schemas/Tier"
+        game:
+          $ref: "#/components/schemas/Game"
     AdminAccount:
       type: object
-      required: [id, username, password, tier, claimed, createdAt]
+      required: [id, username, password, tier, game, claimed, createdAt, reportCount]
       properties:
         id:
           type: string
@@ -288,12 +345,16 @@ components:
           type: string
         tier:
           $ref: "#/components/schemas/Tier"
+        game:
+          $ref: "#/components/schemas/Game"
         claimed:
           type: boolean
         createdAt:
           type: string
         claimedAt:
           type: string
+        reportCount:
+          type: integer
     AddAccountRequest:
       type: object
       required: [username, password]
@@ -308,15 +369,19 @@ components:
           type: string
         tier:
           $ref: "#/components/schemas/Tier"
+        game:
+          $ref: "#/components/schemas/Game"
     BulkAddRequest:
       type: object
       required: [text]
       properties:
         text:
           type: string
-          description: Multiline list, each line "username:password" or "username:password:tier" or "username|password|tier"
+          description: Multiline list, each line "username:password" with optional ":tier" and ":game"
         defaultTier:
           $ref: "#/components/schemas/Tier"
+        defaultGame:
+          $ref: "#/components/schemas/Game"
     BulkAddResponse:
       type: object
       required: [added, skipped]
@@ -337,27 +402,59 @@ components:
       properties:
         token:
           type: string
+    GameTierCounts:
+      type: object
+      required: [free, vip, premium, total]
+      properties:
+        free:
+          type: integer
+        vip:
+          type: integer
+        premium:
+          type: integer
+        total:
+          type: integer
     Stats:
       type: object
-      required: [available, totalClaimed, byTier]
+      required: [available, totalClaimed, byGame]
       properties:
         available:
           type: integer
         totalClaimed:
           type: integer
-        byTier:
+        byGame:
           type: object
-          required: [free, vip, premium]
+          required: [tsunami, bloxfruits]
           properties:
-            free:
-              type: integer
-            vip:
-              type: integer
-            premium:
-              type: integer
+            tsunami:
+              $ref: "#/components/schemas/GameTierCounts"
+            bloxfruits:
+              $ref: "#/components/schemas/GameTierCounts"
+    AdminTierCounts:
+      type: object
+      required: [available, claimed]
+      properties:
+        available:
+          type: integer
+        claimed:
+          type: integer
+    AdminGameStats:
+      type: object
+      required: [available, claimed, free, vip, premium]
+      properties:
+        available:
+          type: integer
+        claimed:
+          type: integer
+        free:
+          $ref: "#/components/schemas/AdminTierCounts"
+        vip:
+          $ref: "#/components/schemas/AdminTierCounts"
+        premium:
+          $ref: "#/components/schemas/AdminTierCounts"
     AdminStats:
       type: object
-      required: [total, available, claimed, claimedToday, byTier]
+      required: [total, available, claimed, claimedToday, reportedCount, byGame]
       properties:
         total:
           type: integer
@@ -367,42 +464,28 @@ components:
           type: integer
         claimedToday:
           type: integer
-        byTier:
+        reportedCount:
+          type: integer
+        byGame:
           type: object
-          required: [free, vip, premium]
+          required: [tsunami, bloxfruits]
           properties:
-            free:
-              $ref: "#/components/schemas/TierCounts"
-            vip:
-              $ref: "#/components/schemas/TierCounts"
-            premium:
-              $ref: "#/components/schemas/TierCounts"
-    TierCounts:
-      type: object
-      required: [available, claimed]
-      properties:
-        available:
-          type: integer
-        claimed:
-          type: integer
+            tsunami:
+              $ref: "#/components/schemas/AdminGameStats"
+            bloxfruits:
+              $ref: "#/components/schemas/AdminGameStats"
     RecentClaim:
       type: object
-      required: [maskedUsername, tier, claimedAt]
+      required: [maskedUsername, tier, game, claimedAt]
       properties:
         maskedUsername:
           type: string
         tier:
           $ref: "#/components/schemas/Tier"
+        game:
+          $ref: "#/components/schemas/Game"
         claimedAt:
           type: string
-    CooldownResponse:
-      type: object
-      required: [error, retryAfterSeconds]
-      properties:
-        error:
-          type: string
-        retryAfterSeconds:
-          type: integer
     OkResponse:
       type: object
       required: [ok]

@@ -6,8 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type StatsByTier = {
+export interface GameTierCounts {
   free: number;
   vip: number;
   premium: number;
-};
+  total: number;
+}

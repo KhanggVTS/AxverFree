@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { Game } from "./game";
 import type { Tier } from "./tier";
 
 export interface AddAccountRequest {
@@ -14,4 +15,5 @@ export interface AddAccountRequest {
   password: string;
   note?: string;
   tier?: Tier;
+  game?: Game;
 }

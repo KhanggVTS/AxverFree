@@ -1,36 +1,34 @@
-import { Router, type IRouter, type Request } from "express";
+import { Router, type IRouter } from "express";
 import {
   ClaimAccountResponse,
   GetStatsResponse,
   GetRecentClaimsResponse,
+  ReportAccountParams,
+  ReportAccountResponse,
 } from "@workspace/api-zod";
-import { claimOne, publicStats, recentClaims, checkCooldown, type Tier } from "../lib/store";
+import {
+  claimOne,
+  publicStats,
+  recentClaims,
+  reportAccount,
+  type Tier,
+  type Game,
+} from "../lib/store";
 
 const router: IRouter = Router();
 
-function getIp(req: Request): string {
-  const fwd = req.headers["x-forwarded-for"];
-  if (typeof fwd === "string" && fwd.length) return fwd.split(",")[0].trim();
-  if (Array.isArray(fwd) && fwd.length) return fwd[0];
-  return req.ip ?? req.socket.remoteAddress ?? "unknown";
-}
-
 router.post("/accounts/claim", (req, res) => {
-  const ip = getIp(req);
-  const wait = checkCooldown(ip);
-  if (wait > 0) {
-    res.status(429).json({
-      error: "Bạn vừa nhận acc rồi, vui lòng quay lại sau.",
-      retryAfterSeconds: wait,
-    });
-    return;
-  }
   const tierParam = req.query.tier;
+  const gameParam = req.query.game;
   const tier =
     typeof tierParam === "string" && ["free", "vip", "premium"].includes(tierParam)
       ? (tierParam as Tier)
       : undefined;
-  const acc = claimOne({ ip, tier });
+  const game =
+    typeof gameParam === "string" && ["tsunami", "bloxfruits"].includes(gameParam)
+      ? (gameParam as Game)
+      : undefined;
+  const acc = claimOne({ tier, game });
   if (!acc) {
     res.status(404).json({ error: "Hết tài khoản, vui lòng quay lại sau" });
     return;
@@ -41,6 +39,7 @@ router.post("/accounts/claim", (req, res) => {
     password: acc.password,
     note: acc.note,
     tier: acc.tier,
+    game: acc.game,
   });
   res.json(data);
 });
@@ -52,6 +51,21 @@ router.get("/accounts/stats", (_req, res) => {
 
 router.get("/accounts/recent", (_req, res) => {
   const data = GetRecentClaimsResponse.parse(recentClaims());
+  res.json(data);
+});
+
+router.post("/accounts/:id/report", (req, res) => {
+  const parsed = ReportAccountParams.safeParse(req.params);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Yêu cầu không hợp lệ" });
+    return;
+  }
+  const ok = reportAccount(parsed.data.id);
+  if (!ok) {
+    res.status(404).json({ error: "Không tìm thấy tài khoản" });
+    return;
+  }
+  const data = ReportAccountResponse.parse({ ok: true });
   res.json(data);
 });
 

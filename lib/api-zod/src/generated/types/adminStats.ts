@@ -5,12 +5,13 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { AdminStatsByTier } from "./adminStatsByTier";
+import type { AdminStatsByGame } from "./adminStatsByGame";
 
 export interface AdminStats {
   total: number;
   available: number;
   claimed: number;
   claimedToday: number;
-  byTier: AdminStatsByTier;
+  reportedCount: number;
+  byGame: AdminStatsByGame;
 }

@@ -5,10 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { StatsByTier } from "./statsByTier";
+import type { StatsByGame } from "./statsByGame";
 
 export interface Stats {
   available: number;
   totalClaimed: number;
-  byTier: StatsByTier;
+  byGame: StatsByGame;
 }
